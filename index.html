@@ -4,22 +4,77 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>POSTAL 2</title>
+  <meta name="theme-color" content="#070707">
   <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg: #070707; --panel: #0f0f0f; --line: #242424; --line-strong: #363636;
+      --red: #e10600; --red-bright: #ff2f23; --red-dark: #a30400;
+      --ink: #f4f4f4; --muted: #b3b3b3; --dim: #8a8a8a;
+      --font: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --display: Impact, Haettenschweiler, "Franklin Gothic Bold", "Arial Narrow Bold", "Arial Black", sans-serif;
+      --mono: Consolas, "SFMono-Regular", Menlo, Monaco, "Liberation Mono", "Courier New", monospace;
+    }
+    [hidden] { display: none !important; }
+    html, body { min-height: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); color-scheme: dark; }
+    #overlay { box-sizing: border-box; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 22px 16px; }
+    #overlay.hidden { display: none; }
+    .panel { box-sizing: border-box; width: min(100%, 700px); padding: 26px 30px 22px; background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--red); border-radius: 12px; }
+    .kicker { margin: 0 0 6px; color: var(--red-bright); font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+    h1 { margin: 0 0 10px; color: #fff; font-family: var(--display); font-size: clamp(2.5rem, 6vw, 4rem); font-weight: 400; line-height: 0.95; letter-spacing: 0.01em; text-transform: uppercase; }
+    .lede { margin: 0 0 16px; color: var(--muted); font-size: 0.95rem; line-height: 1.55; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 26px; border: 1px solid transparent; border-radius: 8px; font: 800 0.82rem/1 var(--font); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+    .btn-red { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn-red:hover:not(:disabled) { background: var(--red-dark); border-color: var(--red-dark); }
+    .btn-ghost { background: transparent; border-color: var(--line-strong); color: var(--ink); }
+    .btn-ghost:hover { border-color: var(--red); background: rgba(225, 6, 0, 0.14); }
+    .btn:disabled { opacity: 0.55; cursor: default; }
+    .btn:focus-visible, summary:focus-visible, .linkish:focus-visible { outline: 2px solid var(--red-bright); outline-offset: 2px; }
+    #pbar { height: 8px; margin: 0 0 10px; background: #1b1b1b; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+    #bar-fill { width: 0; height: 100%; background: var(--red); }
+    #status { min-height: 3.1em; margin: 0 0 12px; color: var(--ink); font-size: 0.9rem; line-height: 1.55; overflow-wrap: anywhere; }
+    #status.is-error { color: var(--red-bright); font-weight: 700; }
+    .note { margin: 0 0 12px; padding: 9px 12px; border-left: 3px solid var(--red); background: #0a0a0a; color: var(--muted); font-size: 0.85rem; line-height: 1.55; }
+    .note strong { color: var(--ink); }
+    details { margin: 0 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+    summary { cursor: pointer; color: var(--ink); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
+    details p { margin: 8px 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.55; }
+    .fine { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--dim); font-size: 0.77rem; line-height: 1.55; }
+    .linkish { padding: 0; border: 0; background: none; color: var(--muted); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+    .linkish:hover { color: var(--red-bright); }
+    #canvas[hidden] { display: none; }
+    #hud { position: fixed; top: 10px; right: 10px; z-index: 20; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; max-width: calc(100vw - 20px); font-family: var(--mono); font-size: 11px; }
+    #hud button { padding: 6px 9px; border: 1px solid var(--line-strong); border-radius: 6px; background: rgba(7, 7, 7, 0.82); color: var(--ink); font: inherit; cursor: pointer; }
+    #hud button:hover { border-color: var(--red); background: rgba(225, 6, 0, 0.24); }
+    #fps { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: rgba(7, 7, 7, 0.82); color: var(--red-bright); }
+    #fps:empty { display: none; }
+    @media (max-width: 560px) { .panel { padding: 20px 18px 18px; } }
+  </style>
 </head>
 <body>
   <main id="overlay">
-    <h1>postal 2</h1>
-    <button id="play">play</button>
-    <details>
-      <summary>controls</summary>
-      <p>WASD: move. Mouse: look. Left/right click: primary/alternate attack.
-        Wheel or number keys: select weapon. Q: kick. Space: jump.
-        E: use inventory item. F5/F8: quicksave/load. Esc: menu/release mouse.
-        Enter/Space: continue day-start screen. F11: fullscreen.</p>
-      <p>Click the game to capture the mouse. After switching windows or tabs,
-        click the game again to recapture it.</p>
-    </details>
-    <p id="status" role="status"></p>
+    <section class="panel" aria-labelledby="game-title">
+      <p class="kicker">BoarED · Running With Scissors · 2003</p>
+      <h1 id="game-title">POSTAL 2</h1>
+      <p class="lede">Pick up milk, grab a paycheck, sign a petition — the infamous 2003 shooter, compiled to WebAssembly and running right here in your browser.</p>
+      <div class="actions">
+        <button id="play" class="btn btn-red" type="button">Play</button>
+        <button id="reload" class="btn btn-ghost" type="button" hidden>Reload game</button>
+      </div>
+      <div id="pbar" role="progressbar" aria-label="Game data download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div id="bar-fill"></div></div>
+      <p id="status" role="status" aria-live="polite"></p>
+      <p class="note">First launch streams up to <strong>4.8 GB</strong> of game data (241 chunks) from mirror CDNs and usually takes a few minutes — keep this tab open. Downloaded chunks are saved in this browser, so later launches start much faster.</p>
+      <details>
+        <summary>Controls</summary>
+        <p>WASD: move. Mouse: look. Left/right click: primary/alternate attack.
+          Wheel or number keys: select weapon. Q: kick. Space: jump.
+          E: use inventory item. F5/F8: quicksave/load. Enter/Space: continue day-start screen. F11: fullscreen. Esc: menu/release mouse.</p>
+        <p>Click the game window (or the Capture mouse button at the top right) to lock the mouse for continuous look; Esc releases it. After switching windows or tabs, click the game again to recapture it.</p>
+      </details>
+      <p class="fine">Needs desktop Chrome or Edge 137+ (WebAssembly JSPI), mouse and keyboard. Game data stays on this device after it is downloaded. <button id="clear" class="linkish" type="button" hidden>Clear saved game data</button></p>
+    </section>
   </main>
   <canvas id="canvas" width="1280" height="720" tabindex="0" hidden></canvas>
   <div id="hud" hidden>
@@ -30,22 +85,99 @@
     <button id="bvsync">Vsync: off</button>
     <button id="bfull">Fullscreen</button>
   </div>
-  <script src="postal2-data.js?v=896efe0b8ab1" data-chunks-base="https://raw.githubusercontent.com/web-ports/postal-2/1a6363575da2b80c8c562aa83bff6a1abc6e63d8/chunks/" data-runtime-base="runtime/"></script>
+  <script src="postal2-data.js?v=20261228" data-chunks-base="https://cdn.jsdelivr.net/gh/web-ports/postal-2@1a6363575da2b80c8c562aa83bff6a1abc6e63d8/chunks/,https://raw.githubusercontent.com/web-ports/postal-2/1a6363575da2b80c8c562aa83bff6a1abc6e63d8/chunks/,https://raw.githack.com/web-ports/postal-2/1a6363575da2b80c8c562aa83bff6a1abc6e63d8/chunks/" data-runtime-base="runtime/"></script>
   <script src="postal2.js"></script>
   <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const canvas = $('canvas'), status = s => { $('status').textContent = s; };
+  const canvas = $('canvas'), overlay = $('overlay'), statusEl = $('status'), playBtn = $('play'), reloadBtn = $('reload'), clearBtn = $('clear');
+  const pbar = $('pbar'), barFill = $('bar-fill'), hud = $('hud');
+  const setStatus = (text, isError) => { statusEl.textContent = text; statusEl.classList.toggle('is-error', !!isError); };
   const q = new URLSearchParams(location.search);
-                                                                                                 
-                                                                             
   const GAME_BASE = '';
-                                                                               
-  try { for (const k of ['Vsync', 'Progs']) { const v = localStorage.getItem('sa' + k); if (v !== null) { if (localStorage.getItem('rxc' + k) === null) localStorage.setItem('rxc' + k, v); localStorage.removeItem('sa' + k); } } } catch (e) {}
-  if (!('Suspending' in WebAssembly)) { status('This browser lacks WebAssembly JavaScript Promise Integration: use Chrome or Edge 137 or newer.'); $('play').disabled = true; }
-  let GAME_W = 1280, GAME_H = 720;                                                                                             
 
-                                                                            
+  /* ---- loading overlay: progress, errors, saved data ---- */
+  let progressState = null, progressAt = 0, engineBusy = false, firstFrameShown = false;
+  const fmtGB = bytes => (bytes / 1e9).toFixed(2) + ' GB';
+  const fmtSpeed = bytesPerSec => bytesPerSec >= 1e6 ? (bytesPerSec / 1e6).toFixed(1) + ' MB/s'
+    : bytesPerSec >= 1e3 ? Math.round(bytesPerSec / 1e3) + ' KB/s' : Math.round(bytesPerSec) + ' B/s';
+  const fmtEta = seconds => {
+    seconds = Math.max(1, Math.round(seconds));
+    if (seconds < 60) return seconds + ' s';
+    const minutes = Math.floor(seconds / 60), rest = seconds % 60;
+    return minutes + ' min' + (minutes < 10 && rest >= 5 ? ' ' + rest + ' s' : '');
+  };
+  function renderProgress() {
+    const s = progressState;
+    if (!s || firstFrameShown) return;
+    const percent = Math.max(0, Math.min(100, Math.floor(s.percent || 0)));
+    pbar.hidden = false;
+    barFill.style.width = percent + '%';
+    pbar.setAttribute('aria-valuenow', String(percent));
+    if (s.phase === 'connecting') {
+      setStatus(s.message || 'Connecting to game data mirror…');
+    } else if (s.phase === 'trouble') {
+      setStatus('Connection problem — ' + s.message + (s.done ? ` (${percent}% loaded so far; retrying…)` : ''), true);
+    } else if (s.phase === 'ready') {
+      setStatus(`Game data ready (${s.total} / ${s.total} chunks, ${fmtGB(s.totalBytes)}) — starting POSTAL 2…`);
+    } else {
+      const parts = [`Loading game data… ${percent}%`, `${s.done} / ${s.total} chunks`, fmtGB(s.bytes) + ' of ' + fmtGB(s.totalBytes)];
+      if (s.cached > 0 && s.cached === s.done) parts.push('from browser cache');
+      else if (s.cached > 0) parts.push(s.cached + ' from cache');
+      if (!engineBusy && s.speed > 0) parts.push(fmtSpeed(s.speed));
+      if (!engineBusy && s.speed > 0 && s.done < s.total && s.eta > 0) parts.push(fmtEta(s.eta) + ' left');
+      if (engineBusy) parts.push(s.done >= s.total ? 'loading the main menu' : 'starting the game engine');
+      setStatus(parts.join(' · '));
+    }
+  }
+  window.postal2Progress = state => {
+    progressState = state;
+    progressAt = Date.now();
+    engineBusy = false;
+    renderProgress();
+  };
+  setInterval(() => {
+    if (firstFrameShown || !progressState || progressState.phase !== 'data') {
+      if (engineBusy) { engineBusy = false; renderProgress(); }
+      return;
+    }
+    const busy = progressState.active === 0 && Date.now() - progressAt > 4500;
+    if (busy !== engineBusy) { engineBusy = busy; renderProgress(); }
+  }, 1000);
+  function fail(message) {
+    console.error('[postal2] ' + message);
+    firstFrameShown = false;
+    overlay.hidden = false; overlay.classList.remove('hidden');
+    canvas.hidden = true; canvas.removeAttribute('style');
+    document.body.removeAttribute('style');
+    hud.hidden = true;
+    pbar.hidden = true;
+    playBtn.disabled = true;
+    reloadBtn.hidden = false;
+    setStatus(message, true);
+  }
+  reloadBtn.onclick = () => location.reload();
+  clearBtn.onclick = async () => {
+    try {
+      await Promise.all(['postal2-chunks-v1', 'postal2-runtime-v1'].map(name => caches.delete(name)));
+      setStatus('Saved POSTAL 2 game data was cleared from this browser.');
+    } catch (error) { setStatus('Could not clear saved game data: ' + (error?.message || error), true); }
+  };
+  (async () => {
+    try {
+      if (typeof caches === 'undefined' || !window.isSecureContext) return;
+      const names = await caches.keys();
+      if (!firstFrameShown && names.some(n => n === 'postal2-chunks-v1' || n === 'postal2-runtime-v1')) clearBtn.hidden = false;
+    } catch (error) {}
+  })();
+
+  try { for (const k of ['Vsync', 'Progs']) { const v = localStorage.getItem('sa' + k); if (v !== null) { if (localStorage.getItem('rxc' + k) === null) localStorage.setItem('rxc' + k, v); localStorage.removeItem('sa' + k); } } } catch (e) {}
+  if (!('Suspending' in WebAssembly)) {
+    setStatus('This browser cannot run POSTAL 2: it needs WebAssembly JavaScript Promise Integration. Use desktop Chrome or Edge 137 or newer.', true);
+    playBtn.disabled = true;
+  }
+  let GAME_W = 1280, GAME_H = 720;
+
   const K = {};
   'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach((ch, i) => { K['Key' + ch] = [65 + i, [0x1E,0x30,0x2E,0x20,0x12,0x21,0x22,0x23,0x17,0x24,0x25,0x26,0x32,0x31,0x18,0x19,0x10,0x13,0x1F,0x14,0x16,0x2F,0x11,0x2D,0x15,0x2C][i], 0]; });
   for (let d = 0; d <= 9; d++) K['Digit' + d] = [48 + d, d === 0 ? 0x0B : d + 1, 0];
@@ -59,8 +191,6 @@
     Insert: [0x2D, 0x52, 1], Delete: [0x2E, 0x53, 1], Home: [0x24, 0x47, 1], End: [0x23, 0x4F, 1], PageUp: [0x21, 0x49, 1], PageDown: [0x22, 0x51, 1] });
 
   let M = null, started = false;
-                                                                                                                       
-                                                                                        
   let transferred = false;
   const fit = () => { const w = GAME_W, h = GAME_H;
     if (M) { M.canvasW = w; M.canvasH = h; } if (!transferred && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; } };
@@ -70,7 +200,7 @@
   const setVsync = on => { if (M) M.vsync = on; localStorage.setItem('rxcVsync', on ? '1' : '0'); $('bvsync').textContent = 'Vsync: ' + (on ? 'on' : 'off'); };
   $('bvsync').onclick = () => { setVsync(localStorage.getItem('rxcVsync') !== '1'); alert('Reload the page to apply.'); };
   setVsync(localStorage.getItem('rxcVsync') === '1');
-                                                                                                 
+
   const CAPS = [60, 120, 0, 30], capName = c => c ? String(c) : 'max';
   let cap = +(q.get('REXCOMP_FPS') ?? localStorage.getItem('rxcCap') ?? 60); if (!CAPS.includes(cap)) cap = 60;
   const showCap = () => { $('bcap').textContent = 'Cap: ' + capName(cap); };
@@ -78,9 +208,7 @@
   showCap();
   for (const b of document.querySelectorAll('#hud button')) { b.tabIndex = -1; b.addEventListener('mousedown', e => e.preventDefault()); b.addEventListener('click', () => { b.blur(); canvas.focus(); }); }
 
-                                                            
   const ev = (name, ...a) => { if (M && M['_' + name]) M['_' + name](...a); };
-                                                                                                           
   const pos = e => { const r = canvas.getBoundingClientRect();
     return [Math.round((e.clientX - r.left) * GAME_W / r.width), Math.round((e.clientY - r.top) * GAME_H / r.height)]; };
   addEventListener('keydown', e => {
@@ -94,8 +222,7 @@
     e.preventDefault();
   });
   addEventListener('keyup', e => { if (!started) return; const k = K[e.code]; if (!k) return; ev('rxc_ev_key', 0, k[0], k[1], k[2] ? 2 : 0); e.preventDefault(); });
-                                                                                                                       
-                  
+
   let mouseDown = false;
   const tid = e => (e.pointerId % 1000000) + 2;
   canvas.addEventListener('pointerdown', e => {
@@ -116,9 +243,10 @@
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('focus', () => ev('rxc_ev_focus', 1)); addEventListener('blur', () => ev('rxc_ev_focus', 0));
-  canvas.addEventListener('webglcontextlost', () => { status('The graphics context was lost (GPU reset). Reload the page to continue.'); $('overlay').classList.remove('hidden'); $('overlay').hidden = false; canvas.hidden = true; document.body.removeAttribute('style'); });
+  canvas.addEventListener('webglcontextlost', () => {
+    fail('The graphics context was lost (GPU reset). Click Reload game to continue.');
+  });
 
-                                                                                                         
   const WORKLET = `class RexcompOut extends AudioWorkletProcessor {
     constructor() { super(); this.q = []; this.off = 0; this.queued = 0;
       this.port.onmessage = e => { this.q.push(e.data); this.queued += e.data.length / 2;
@@ -142,43 +270,48 @@
 
   $('play').onclick = async () => {
     if (started) return; started = true;
-    $('play').disabled = true; status('Loading…');
+    $('play').disabled = true; clearBtn.hidden = true;
+    pbar.hidden = false;
+    setStatus('Loading…');
     M = {
       canvas, vsync: localStorage.getItem('rxcVsync') === '1' || q.has('vsync'),
-      preRun: [m => { m.ENV.REXCOMP_FPS = String(cap); m.ENV.REXCOMP_ARGS = '-nosteam -windowed -nosplash'; for (const [k, v] of q) if (k.startsWith('REXCOMP_')) m.ENV[k] = v; }],                                             
+      preRun: [m => { m.ENV.REXCOMP_FPS = String(cap); m.ENV.REXCOMP_ARGS = '-nosteam -windowed -nosplash'; for (const [k, v] of q) if (k.startsWith('REXCOMP_')) m.ENV[k] = v; }],
       print: s => console.log(s), printErr: s => console.error(s),
-      onStatus: s => status(s),
+      onStatus: s => { if (firstFrameShown) return; if (progressState && progressState.phase === 'data' && progressState.done > 0 && Date.now() - progressAt < 2000) return; setStatus(s); },
       onMenuCursor: (visible, x, y) => window.postal2MenuCursor?.(visible, x, y),
       onFps: f => { $('fps').textContent = f.toFixed(0) + ' fps'; },
       onGameSize: (w, h) => { GAME_W = w; GAME_H = h; fit(); },
-      onFirstFrame: () => { $('overlay').classList.add('hidden'); $('overlay').hidden = true;
-      canvas.hidden = false;
-      Object.assign(canvas.style, {position:'fixed', inset:'0', width:'100vw', height:'100vh', objectFit:'fill'});
-      document.body.style.margin = '0'; document.body.style.overflow = 'hidden'; canvas.focus(); },
+      onFirstFrame: () => {
+        firstFrameShown = true;
+        $('overlay').classList.add('hidden'); $('overlay').hidden = true;
+        hud.hidden = false;
+        canvas.hidden = false;
+        Object.assign(canvas.style, {position:'fixed', inset:'0', width:'100vw', height:'100vh', objectFit:'fill'});
+        document.body.style.margin = '0'; document.body.style.overflow = 'hidden'; document.body.style.background = '#000'; canvas.focus();
+      },
     };
     M.saveNamespace = 'rexcomp-postal2'; window.rexcomp = M; fit(); if (q.has('glahead')) M.glAhead = +q.get('glahead');
-                                                                                                                            
+
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(ok => console.log('[web] persistent storage: ' + ok)); } catch (e) {}
-                                                                                                                              
-    const GL_WORKER = false;                                     
+
+    const GL_WORKER = false;
     if (GL_WORKER) try {
       const probe = document.createElement('canvas').getContext('webgl2');
       if (probe) { M.glExtensions = probe.getSupportedExtensions().join(' '); const ax = probe.getExtension('EXT_texture_filter_anisotropic'); M.glMaxAniso = ax ? probe.getParameter(ax.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1; const le = probe.getExtension('WEBGL_lose_context'); if (le) le.loseContext(); }
       const off = canvas.transferControlToOffscreen(); transferred = true;
       M.glWorker = new Worker('postal2-renderer.js');
       M.glWorker.postMessage({ init: true, canvas: off, preserve: q.has('preserve') }, [off]);
-    } catch (e) { status('This browser cannot run WebGL in a worker: ' + e); console.error(e); return; }
-                                                                                                        
+    } catch (e) { fail('This browser cannot run WebGL in a worker: ' + (e && e.message ? e.message : e)); return; }
+
     M.gameBase = GAME_BASE; M.dataFetch = window.postal2DataFetch;
     M.programList = (await fetch('postal2-programs.txt').then(r => r.ok ? r.text() : '').catch(() => '')) + (localStorage.getItem('rxcProgs') || '');
-    await startAudio(M);                                                                                    
-    Rexcomp(M).catch(e => { status('Failed to start: ' + e); console.error(e); });
+    await startAudio(M);
+    Rexcomp(M).catch(e => fail('POSTAL 2 failed to start: ' + (e && e.message ? e.message : e)));
     canvas.focus();
   };
   if (q.has('autostart')) $('play').onclick();
 })();
-
   </script>
-  <script src="postal2-controls.js"></script>
+  <script src="postal2-controls.js?v=20261228"></script>
 </body>
 </html>
